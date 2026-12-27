@@ -576,9 +576,15 @@
         </div>
 
         <div class="form-group">
-          <label for="dateInput">
-            اليوم <span class="optional-tag">(اختياري)</span>
-          </label>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <label for="dateInput">
+              اليوم <span class="optional-tag">(اختياري)</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 500; color: var(--text-muted); cursor: pointer;">
+              <input type="checkbox" id="noDateCheckbox" style="accent-color: var(--primary); cursor: pointer;" />
+              بدون تاريخ
+            </label>
+          </div>
           <input type="date" id="dateInput" class="form-control" />
         </div>
 
@@ -665,6 +671,7 @@
       const amountInput = document.getElementById("amountInput");
       const itemInput = document.getElementById("itemInput");
       const dateInput = document.getElementById("dateInput");
+      const noDateCheckbox = document.getElementById("noDateCheckbox");
       const searchInput = document.getElementById("searchInput");
       const currencySelect = document.getElementById("currencySelect");
       const downloadPdfBtn = document.getElementById("downloadPdfBtn");
@@ -770,7 +777,8 @@
             "connected",
             "متصل أونلاين بقاعدة بيانات Supabase — البيانات متزامنة عبر كل المتصفحات"
           );
-          render();
+          resetForm();
+      render();
           return true;
         } catch (err) {
           console.error("Supabase connection failed:", err);
@@ -882,7 +890,8 @@
           localStorage.setItem(CURRENCY_KEY, currency);
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
-        render();
+        resetForm();
+      render();
       }
 
       async function writeToHandle(handle) {
@@ -1059,6 +1068,26 @@
         });
       }
 
+      function getTodayDateStr() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const day = String(now.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      noDateCheckbox.addEventListener("change", () => {
+        if (noDateCheckbox.checked) {
+          dateInput.value = "";
+          dateInput.disabled = true;
+        } else {
+          dateInput.disabled = false;
+          if (!dateInput.value) {
+            dateInput.value = getTodayDateStr();
+          }
+        }
+      });
+
       function startEdit(id) {
         const exp = expenses.find((e) => e.id === id);
         if (!exp) return;
@@ -1066,7 +1095,15 @@
         editingId = id;
         amountInput.value = exp.amount;
         itemInput.value = exp.item;
-        dateInput.value = exp.date || "";
+        if (exp.date) {
+          noDateCheckbox.checked = false;
+          dateInput.disabled = false;
+          dateInput.value = exp.date;
+        } else {
+          noDateCheckbox.checked = true;
+          dateInput.disabled = true;
+          dateInput.value = "";
+        }
         formTitle.textContent = "تعديل المصروف";
         submitBtn.textContent = "حفظ التعديل";
         amountInput.focus();
@@ -1075,14 +1112,25 @@
       function resetForm() {
         editingId = null;
         expenseForm.reset();
+        noDateCheckbox.checked = false;
+        dateInput.disabled = false;
+        dateInput.value = getTodayDateStr();
         formTitle.textContent = "إضافة مصروف جديد";
         submitBtn.textContent = "إضافة";
       }
 
       async function deleteExpense(id) {
+        const target = expenses.find((e) => e.id === id);
+        if (!target) return;
+        const confirmed = confirm(
+          `هل أنت متأكد من حذف «${target.item}» (${formatMoney(target.amount)})؟`
+        );
+        if (!confirmed) return;
+
         expenses = expenses.filter((e) => e.id !== id);
         if (editingId === id) resetForm();
-        render();
+        resetForm();
+      render();
 
         if (supabaseSyncEnabled) {
           try {
@@ -1105,7 +1153,7 @@
 
         const amount = parseFloat(amountInput.value);
         const item = itemInput.value.trim();
-        const date = dateInput.value.trim(); // Optional
+        const date = noDateCheckbox.checked ? "" : dateInput.value.trim(); // Optional
 
         if (isNaN(amount) || amount <= 0 || !item) return;
 
@@ -1115,7 +1163,8 @@
             exp.id === targetId ? { ...exp, amount, item, date } : exp
           );
           resetForm();
-          render();
+          resetForm();
+      render();
 
           if (supabaseSyncEnabled) {
             try {
@@ -1142,7 +1191,8 @@
           };
           expenses.unshift(newExpense);
           resetForm();
-          render();
+          resetForm();
+      render();
 
           if (supabaseSyncEnabled) {
             try {
@@ -1168,7 +1218,8 @@
         currency = currencySelect.value;
         localStorage.setItem(CURRENCY_KEY, currency);
         saveExpenses();
-        render();
+        resetForm();
+      render();
       });
 
       createJsonBtn.addEventListener("click", async () => {
@@ -1283,7 +1334,8 @@
           }
           await saveExpenses();
           resetForm();
-          render();
+          resetForm();
+      render();
         } catch {
           alert("ملف JSON غير صالح أو تالف.");
         } finally {
@@ -1334,7 +1386,8 @@
           }
           saveExpenses();
           resetForm();
-          render();
+          resetForm();
+      render();
         }
       });
 
@@ -1415,13 +1468,15 @@
             "connected",
             "متصل تلقائياً بملف expenses.json في نفس المجلد — كل تعديل بيتحفظ فوراً"
           );
-          render();
+          resetForm();
+      render();
           return true;
         } catch {
           return false;
         }
       }
 
+      resetForm();
       render();
       initSupabaseSync().then((sbConnected) => {
         if (sbConnected) return;
