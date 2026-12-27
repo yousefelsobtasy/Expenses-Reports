@@ -321,8 +321,27 @@
 
     .search-box {
       flex: 1;
-      min-width: 220px;
-      max-width: 340px;
+      min-width: 200px;
+      max-width: 280px;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .toolbar-select {
+      width: auto;
+      min-width: 155px;
+    }
+
+    .month-filter-input {
+      width: auto;
+      min-width: 150px;
     }
 
     .currency-select {
@@ -680,16 +699,15 @@
 
         <div class="form-group">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <label for="dateInput">
-              اليوم <span class="optional-tag">(اختياري)</span>
-            </label>
+            <label for="dateInput" id="dateFieldLabel">اليوم / الشهر</label>
             <label
               style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 500; color: var(--text-muted); cursor: pointer;">
-              <input type="checkbox" id="noDateCheckbox" style="accent-color: var(--primary); cursor: pointer;" />
-              بدون تاريخ
+              <input type="checkbox" id="monthOnlyCheckbox" style="accent-color: var(--primary); cursor: pointer;" />
+              بالشهر فقط
             </label>
           </div>
-          <input type="date" id="dateInput" class="form-control" />
+          <input type="date" id="dateInput" class="form-control" required />
+          <input type="month" id="monthInput" class="form-control" style="display: none;" />
         </div>
 
         <div class="form-group">
@@ -704,8 +722,31 @@
     <section class="card">
       <div class="table-toolbar no-print">
         <h2 class="card-title" id="tableTitle" style="margin-bottom: 0;">سجل العمليات</h2>
-        <input type="text" id="searchInput" class="form-control search-box"
-          placeholder="ابحث باسم الحاجة أو التاريخ..." />
+        <div class="toolbar-controls">
+          <input type="text" id="searchInput" class="form-control search-box"
+            placeholder="ابحث باسم الحاجة أو التاريخ..." />
+          <select id="dateFilterSelect" class="form-control toolbar-select" aria-label="تصفية حسب التاريخ">
+            <option value="all">فلتر: كل العمليات</option>
+            <option value="this_month">هذا الشهر</option>
+            <option value="last_month">الشهر الماضي</option>
+            <option value="by_month">شهر محدد</option>
+            <option value="full_date">بتاريخ كامل (يوم وشهر)</option>
+            <option value="month_only">بالشهر فقط (بدون يوم)</option>
+          </select>
+          <input type="month" id="monthFilterInput" class="form-control month-filter-input"
+            aria-label="اختر الشهر" style="display: none;" />
+          <select id="sortSelect" class="form-control toolbar-select" aria-label="ترتيب العمليات">
+            <option value="date_desc" selected>التاريخ: الأحدث أولاً</option>
+            <option value="date_asc">التاريخ: الأقدم أولاً</option>
+            <option value="default">الأحدث إضافة</option>
+            <option value="amount_desc">المبلغ: الأعلى أولاً</option>
+            <option value="amount_asc">المبلغ: الأقل أولاً</option>
+            <option value="item_asc">الاسم: أ - ي</option>
+          </select>
+          <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" style="display: none;">
+            إعادة ضبط
+          </button>
+        </div>
       </div>
 
       <div class="table-wrapper">
@@ -818,8 +859,14 @@
       const amountInput = document.getElementById("amountInput");
       const itemInput = document.getElementById("itemInput");
       const dateInput = document.getElementById("dateInput");
-      const noDateCheckbox = document.getElementById("noDateCheckbox");
+      const monthInput = document.getElementById("monthInput");
+      const dateFieldLabel = document.getElementById("dateFieldLabel");
+      const monthOnlyCheckbox = document.getElementById("monthOnlyCheckbox");
       const searchInput = document.getElementById("searchInput");
+      const dateFilterSelect = document.getElementById("dateFilterSelect");
+      const monthFilterInput = document.getElementById("monthFilterInput");
+      const sortSelect = document.getElementById("sortSelect");
+      const resetFiltersBtn = document.getElementById("resetFiltersBtn");
       const currencySelect = document.getElementById("currencySelect");
       const downloadPdfBtn = document.getElementById("downloadPdfBtn");
       const clearAllBtn = document.getElementById("clearAllBtn");
@@ -1192,6 +1239,13 @@
       function formatDate(dateStr) {
         if (!dateStr) return null;
         const parts = dateStr.split("-");
+        if (parts.length === 2) {
+          const date = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+          return date.toLocaleDateString("ar-EG", {
+            year: "numeric",
+            month: "long"
+          });
+        }
         if (parts.length !== 3) return dateStr;
         const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
         return date.toLocaleDateString("ar-EG", {
@@ -1201,16 +1255,75 @@
         });
       }
 
+      function getYearMonthOffset(offsetMonths = 0) {
+        const now = new Date();
+        const target = new Date(now.getFullYear(), now.getMonth() + offsetMonths, 1);
+        const y = target.getFullYear();
+        const m = String(target.getMonth() + 1).padStart(2, "0");
+        return `${y}-${m}`;
+      }
+
       function getFilteredItems() {
         const list = getActiveList();
         const query = searchInput.value.trim().toLowerCase();
-        if (!query) return list;
-        return list.filter((entry) => {
+        const filterMode = dateFilterSelect.value;
+        const sortMode = sortSelect.value;
+
+        monthFilterInput.style.display = filterMode === "by_month" ? "inline-block" : "none";
+        if (filterMode === "by_month" && !monthFilterInput.value) {
+          monthFilterInput.value = getYearMonthOffset(0);
+        }
+
+        const hasActiveFilter =
+          Boolean(query) || filterMode !== "all" || sortMode !== "date_desc";
+        resetFiltersBtn.style.display = hasActiveFilter ? "inline-flex" : "none";
+
+        const thisMonth = getYearMonthOffset(0);
+        const lastMonth = getYearMonthOffset(-1);
+        const selectedMonth = monthFilterInput.value;
+
+        const filtered = list.filter((entry) => {
+          const entryDate = entry.date || "";
+          const isMonthOnly = /^\d{4}-\d{2}$/.test(entryDate);
+          const isFullDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate);
+          if (filterMode === "this_month" && !entryDate.startsWith(thisMonth)) return false;
+          if (filterMode === "last_month" && !entryDate.startsWith(lastMonth)) return false;
+          if (filterMode === "by_month" && selectedMonth && !entryDate.startsWith(selectedMonth)) {
+            return false;
+          }
+          if (filterMode === "full_date" && !isFullDate) return false;
+          if (filterMode === "month_only" && !isMonthOnly) return false;
+
+          if (!query) return true;
           const itemMatch = entry.item.toLowerCase().includes(query);
-          const dateMatch = (entry.date || "").includes(query) ||
-            (formatDate(entry.date) || "").toLowerCase().includes(query);
+          const dateMatch = entryDate.includes(query) ||
+            (formatDate(entryDate) || "").toLowerCase().includes(query);
           return itemMatch || dateMatch;
         });
+
+        if (sortMode === "default") return filtered;
+
+        const normalizeSortDate = (d) => {
+          if (!d) return "";
+          return /^\d{4}-\d{2}$/.test(d) ? `${d}-00` : d;
+        };
+
+        const sorted = filtered.slice();
+        sorted.sort((a, b) => {
+          if (sortMode === "amount_desc") return Number(b.amount) - Number(a.amount);
+          if (sortMode === "amount_asc") return Number(a.amount) - Number(b.amount);
+          if (sortMode === "item_asc") return a.item.localeCompare(b.item, "ar");
+          if (sortMode === "date_desc" || sortMode === "date_asc") {
+            const da = normalizeSortDate(a.date || "");
+            const db = normalizeSortDate(b.date || "");
+            if (!da && !db) return 0;
+            if (!da) return 1;
+            if (!db) return -1;
+            return sortMode === "date_desc" ? db.localeCompare(da) : da.localeCompare(db);
+          }
+          return 0;
+        });
+        return sorted;
       }
 
       function applySectionUI() {
@@ -1339,16 +1452,27 @@
         return `${year}-${month}-${day}`;
       }
 
-      noDateCheckbox.addEventListener("change", () => {
-        if (noDateCheckbox.checked) {
-          dateInput.value = "";
-          dateInput.disabled = true;
+      function setMonthOnlyMode(isMonthOnly, value = "") {
+        monthOnlyCheckbox.checked = isMonthOnly;
+        if (isMonthOnly) {
+          dateInput.style.display = "none";
+          dateInput.required = false;
+          monthInput.style.display = "block";
+          monthInput.required = true;
+          monthInput.value = value || (dateInput.value ? dateInput.value.slice(0, 7) : getYearMonthOffset(0));
+          dateFieldLabel.setAttribute("for", "monthInput");
         } else {
-          dateInput.disabled = false;
-          if (!dateInput.value) {
-            dateInput.value = getTodayDateStr();
-          }
+          monthInput.style.display = "none";
+          monthInput.required = false;
+          dateInput.style.display = "block";
+          dateInput.required = true;
+          dateInput.value = value || getTodayDateStr();
+          dateFieldLabel.setAttribute("for", "dateInput");
         }
+      }
+
+      monthOnlyCheckbox.addEventListener("change", () => {
+        setMonthOnlyMode(monthOnlyCheckbox.checked);
       });
 
       function startEdit(id) {
@@ -1358,14 +1482,10 @@
         editingId = id;
         amountInput.value = entry.amount;
         itemInput.value = entry.item;
-        if (entry.date) {
-          noDateCheckbox.checked = false;
-          dateInput.disabled = false;
-          dateInput.value = entry.date;
+        if (/^\d{4}-\d{2}$/.test(entry.date || "")) {
+          setMonthOnlyMode(true, entry.date);
         } else {
-          noDateCheckbox.checked = true;
-          dateInput.disabled = true;
-          dateInput.value = "";
+          setMonthOnlyMode(false, entry.date || getTodayDateStr());
         }
         formTitle.textContent = getActiveConfig().formEditTitle;
         submitBtn.textContent = "حفظ التعديل";
@@ -1375,9 +1495,7 @@
       function resetForm() {
         editingId = null;
         expenseForm.reset();
-        noDateCheckbox.checked = false;
-        dateInput.disabled = false;
-        dateInput.value = getTodayDateStr();
+        setMonthOnlyMode(false, getTodayDateStr());
         formTitle.textContent = getActiveConfig().formAddTitle;
         submitBtn.textContent = "إضافة";
       }
@@ -1429,9 +1547,11 @@
 
         const amount = parseFloat(amountInput.value);
         const item = itemInput.value.trim();
-        const date = noDateCheckbox.checked ? "" : dateInput.value.trim(); // Optional
+        const date = monthOnlyCheckbox.checked
+          ? monthInput.value.trim()
+          : dateInput.value.trim();
 
-        if (isNaN(amount) || amount <= 0 || !item) return;
+        if (isNaN(amount) || amount <= 0 || !item || !date) return;
 
         const cfg = getActiveConfig();
         const list = getActiveList();
@@ -1492,6 +1612,16 @@
       });
 
       searchInput.addEventListener("input", render);
+      dateFilterSelect.addEventListener("change", render);
+      monthFilterInput.addEventListener("change", render);
+      sortSelect.addEventListener("change", render);
+      resetFiltersBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        dateFilterSelect.value = "all";
+        monthFilterInput.value = "";
+        sortSelect.value = "date_desc";
+        render();
+      });
 
       currencySelect.addEventListener("change", () => {
         currency = currencySelect.value;
