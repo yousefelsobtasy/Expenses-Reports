@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سجل المصاريف</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #059669;
+      --border: #e5e7eb;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .header-title h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .header-title p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-pdf {
+      background: #111827;
+      color: #fff;
+    }
+
+    .btn-pdf:hover {
+      background: #374151;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-danger-outline {
+      background: var(--surface);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger-outline:hover {
+      background: #fef2f2;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    /* Summary Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .stat-value.accent {
+      color: var(--primary);
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #111827;
+    }
+
+    /* Form */
+    .expense-form {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .optional-tag {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Table Header / Toolbar */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      max-width: 340px;
+    }
+
+    .currency-select {
+      width: auto;
+      min-width: 110px;
+    }
+
+    /* Table */
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    th,
+    td {
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .amount-cell {
+      font-weight: 700;
+      color: #111827;
+      white-space: nowrap;
+    }
+
+    .date-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.88rem;
+    }
+
+    .actions-cell {
+      white-space: nowrap;
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-state p {
+      font-size: 1rem;
+      margin-top: 6px;
+    }
+
+    /* Print-only report header */
+    .print-header {
+      display: none;
+    }
+
+    /* JSON File Sync Bar */
+    .json-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .json-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .status-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+    }
+
+    .status-dot.pending {
+      background: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+    }
+
+    .json-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+      border: 1px solid var(--border);
+    }
+
+    .modal-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    .modal-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+      justify-content: flex-start;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .expense-form {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-submit {
+        width: 100%;
+      }
+    }
+
+    /* Print / PDF Styles */
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+        color: #000;
+      }
+
+      .container {
+        max-width: 100%;
+      }
+
+      .no-print,
+      .header-actions,
+      .form-card,
+      .table-toolbar,
+      .actions-col,
+      .actions-cell {
+        display: none !important;
+      }
+
+      .print-header {
+        display: block;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #111827;
+      }
+
+      .print-header h2 {
+        font-size: 1.5rem;
+        margin-bottom: 4px;
+      }
+
+      .print-meta {
+        font-size: 0.9rem;
+        color: #4b5563;
+      }
+
+      .card,
+      .stat-card {
+        box-shadow: none;
+        border: 1px solid #d1d5db;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+        margin-bottom: 18px;
+      }
+
+      th {
+        background: #f3f4f6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Print Header (visible only in PDF/Print) -->
+    <div class="print-header">
+      <h2>تقرير المصاريف</h2>
+      <div class="print-meta" id="printDate"></div>
+    </div>
+
+    <!-- App Header -->
+    <header class="header no-print">
+      <div class="header-title">
+        <h1>سجل المصاريف</h1>
+        <p>سجّل مصاريفك اليومية بسهولة ونزّل تقرير PDF في أي وقت</p>
+      </div>
+      <div class="header-actions">
+        <select id="currencySelect" class="form-control currency-select" aria-label="اختر العملة">
+          <option value="ج.م">ج.م (EGP)</option>
+          <option value="ر.س">ر.س (SAR)</option>
+          <option value="د.إ">د.إ (AED)</option>
+          <option value="$">$ (USD)</option>
+        </select>
+        <button type="button" id="downloadPdfBtn" class="btn btn-pdf">
+          تنزيل تقرير PDF
+        </button>
+        <button type="button" id="clearAllBtn" class="btn btn-danger-outline">
+          مسح الكل
+        </button>
+      </div>
+    </header>
+
+    <!-- JSON File Sync Bar -->
+    <section class="json-bar no-print" aria-label="حفظ البيانات في ملف JSON">
+      <div class="json-status">
+        <span class="status-dot" id="jsonStatusDot"></span>
+        <span id="jsonStatusText">غير متصل بملف JSON (الحفظ مؤقت في المتصفح)</span>
+      </div>
+      <div class="json-actions">
+        <button type="button" id="supabaseConfigBtn" class="btn btn-primary btn-sm">
+          إعدادات Supabase
+        </button>
+        <button type="button" id="reconnectJsonBtn" class="btn btn-success btn-sm" style="display: none;">
+          إعادة ربط الملف
+        </button>
+        <button type="button" id="createJsonBtn" class="btn btn-outline btn-sm">
+          إنشاء ملف JSON جديد
+        </button>
+        <button type="button" id="openJsonBtn" class="btn btn-outline btn-sm">
+          فتح / ربط ملف JSON
+        </button>
+        <button type="button" id="exportJsonBtn" class="btn btn-outline btn-sm">
+          تصدير JSON
+        </button>
+        <label for="importJsonInput" class="btn btn-outline btn-sm" style="margin: 0;">
+          استيراد JSON
+        </label>
+        <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" />
+      </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section class="stats-grid" aria-label="ملخص المصاريف">
+      <div class="stat-card">
+        <div class="stat-label">إجمالي المصاريف</div>
+        <div class="stat-value accent" id="totalAmount">0 ج.م</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">عدد العمليات</div>
+        <div class="stat-value" id="totalCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">أعلى مصروف</div>
+        <div class="stat-value" id="maxAmount">0 ج.م</div>
+      </div>
+    </section>
+
+    <!-- Add / Edit Expense Form -->
+    <section class="card form-card no-print">
+      <h2 class="card-title" id="formTitle">إضافة مصروف جديد</h2>
+      <form id="expenseForm" class="expense-form">
+        <div class="form-group">
+          <label for="amountInput">الثمن / المبلغ</label>
+          <input type="number" id="amountInput" class="form-control" placeholder="مثال: 150" step="0.01" min="0.01"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label for="itemInput">الحاجة اللي اتصرفت فيها الفلوس</label>
+          <input type="text" id="itemInput" class="form-control" placeholder="مثال: مواصلات، غداء، فاتورة كهرباء..."
+            required />
+        </div>
+
+        <div class="form-group">
+          <label for="dateInput">
+            اليوم <span class="optional-tag">(اختياري)</span>
+          </label>
+          <input type="date" id="dateInput" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <button type="submit" id="submitBtn" class="btn btn-primary btn-submit">
+            إضافة
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Expenses Table -->
+    <section class="card">
+      <div class="table-toolbar no-print">
+        <h2 class="card-title" style="margin-bottom: 0;">سجل العمليات</h2>
+        <input type="text" id="searchInput" class="form-control search-box"
+          placeholder="ابحث باسم الحاجة أو التاريخ..." />
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الحاجة اللي اتصرفت فيها الفلوس</th>
+              <th>الثمن</th>
+              <th>اليوم</th>
+              <th class="actions-col no-print">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="expensesTableBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state" style="display: none;">
+          <strong>لا توجد مصاريف مسجلة بعد</strong>
+          <p>ابدأ بإضافة أول مصروف من الخانات بالأعلى.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Supabase Settings Modal -->
+  <div id="supabaseModal" class="modal-backdrop no-print" role="dialog" aria-modal="true"
+    aria-labelledby="supabaseModalTitle">
+    <div class="modal-card">
+      <h3 id="supabaseModalTitle">ربط قاعدة بيانات Supabase</h3>
+      <p>
+        أدخل بيانات مشروعك من Supabase (Project Settings → API) لحفظ المصاريف أونلاين ومشاركتها بين كل المتصفحات
+        والأجهزة.
+      </p>
+      <form id="supabaseForm">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="sbUrlInput">Project URL</label>
+          <input type="url" id="sbUrlInput" class="form-control" placeholder="https://xxxxx.supabase.co" dir="ltr"
+            required />
+        </div>
+        <div class="form-group">
+          <label for="sbKeyInput">Anon / Public Key</label>
+          <input type="text" id="sbKeyInput" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            dir="ltr" required />
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-sm">حفظ والاتصال</button>
+          <button type="button" id="sbDisconnectBtn" class="btn btn-danger-outline btn-sm">فصل الاتصال</button>
+          <button type="button" id="sbCloseBtn" class="btn btn-outline btn-sm">إغلاق</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "expenses_tracker_data_v1";
+      const CURRENCY_KEY = "expenses_tracker_currency_v1";
+      const SUPABASE_CFG_KEY = "expenses_tracker_supabase_cfg_v1";
+
+      // لو هترفع الملف على GitHub Pages، تقدر تحط بيانات Supabase هنا مباشرةً
+      // عشان أي متصفح أو جهاز يفتح الرابط يتصل أوتوماتيكياً من غير ما تدخلها تاني:
+      const DEFAULT_SUPABASE_URL = "https://utdtyrpvikpstzaluycd.supabase.co";
+      const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_WlXsazMpqn9tY8bkyenCHw_LNDdjjrw";
+
+      const expenseForm = document.getElementById("expenseForm");
+      const formTitle = document.getElementById("formTitle");
+      const submitBtn = document.getElementById("submitBtn");
+      const amountInput = document.getElementById("amountInput");
+      const itemInput = document.getElementById("itemInput");
+      const dateInput = document.getElementById("dateInput");
+      const searchInput = document.getElementById("searchInput");
+      const currencySelect = document.getElementById("currencySelect");
+      const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const tableBody = document.getElementById("expensesTableBody");
+      const emptyState = document.getElementById("emptyState");
+      const totalAmountEl = document.getElementById("totalAmount");
+      const totalCountEl = document.getElementById("totalCount");
+      const maxAmountEl = document.getElementById("maxAmount");
+      const printDateEl = document.getElementById("printDate");
+      const jsonStatusDot = document.getElementById("jsonStatusDot");
+      const jsonStatusText = document.getElementById("jsonStatusText");
+      const supabaseConfigBtn = document.getElementById("supabaseConfigBtn");
+      const supabaseModal = document.getElementById("supabaseModal");
+      const supabaseForm = document.getElementById("supabaseForm");
+      const sbUrlInput = document.getElementById("sbUrlInput");
+      const sbKeyInput = document.getElementById("sbKeyInput");
+      const sbDisconnectBtn = document.getElementById("sbDisconnectBtn");
+      const sbCloseBtn = document.getElementById("sbCloseBtn");
+      const reconnectJsonBtn = document.getElementById("reconnectJsonBtn");
+      const createJsonBtn = document.getElementById("createJsonBtn");
+      const openJsonBtn = document.getElementById("openJsonBtn");
+      const exportJsonBtn = document.getElementById("exportJsonBtn");
+      const importJsonInput = document.getElementById("importJsonInput");
+
+      let expenses = loadExpenses();
+      let currency = localStorage.getItem(CURRENCY_KEY) || "ج.م";
+      let editingId = null;
+      let fileHandle = null;
+      let pendingHandle = null;
+      let serverSyncEnabled = false;
+      let supabaseSyncEnabled = false;
+      let supabaseConfig = loadSupabaseConfig();
+
+      function normalizeSupabaseUrl(url) {
+        return url.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "");
+      }
+
+      function loadSupabaseConfig() {
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+          supabaseConfigBtn.style.display = "none";
+          return {
+            url: normalizeSupabaseUrl(DEFAULT_SUPABASE_URL),
+            key: DEFAULT_SUPABASE_ANON_KEY.trim()
+          };
+        }
+        try {
+          const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.url && parsed.key) {
+            return {
+              url: normalizeSupabaseUrl(parsed.url),
+              key: parsed.key.trim()
+            };
+          }
+        } catch {
+          // Ignore parse errors
+        }
+        return null;
+      }
+
+      async function supabaseRequest(path, options = {}) {
+        if (!supabaseConfig) throw new Error("Supabase not configured");
+        const headers = Object.assign(
+          {
+            apikey: supabaseConfig.key,
+            Authorization: "Bearer " + supabaseConfig.key,
+            "Content-Type": "application/json"
+          },
+          options.headers || {}
+        );
+        const res = await fetch(supabaseConfig.url + "/rest/v1/" + path, {
+          ...options,
+          headers
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(errText || "Supabase request failed");
+        }
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+      }
+
+      async function initSupabaseSync() {
+        if (!supabaseConfig) return false;
+        try {
+          const rows = await supabaseRequest(
+            "expenses?select=id,amount,item,date,currency,created_at&order=created_at.desc"
+          );
+          supabaseSyncEnabled = true;
+          expenses = normalizeExpenses(rows || []);
+          if (rows && rows.length && rows[0].currency) {
+            currency = rows[0].currency;
+            currencySelect.value = currency;
+            localStorage.setItem(CURRENCY_KEY, currency);
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+          createJsonBtn.style.display = "none";
+          openJsonBtn.style.display = "none";
+          reconnectJsonBtn.style.display = "none";
+          updateJsonStatus(
+            "connected",
+            "متصل أونلاين بقاعدة بيانات Supabase — البيانات متزامنة عبر كل المتصفحات"
+          );
+          render();
+          return true;
+        } catch (err) {
+          console.error("Supabase connection failed:", err);
+          supabaseSyncEnabled = false;
+          updateJsonStatus(
+            "pending",
+            "تعذر الاتصال بـ Supabase — راجع الإعدادات أو جدول expenses"
+          );
+          return false;
+        }
+      }
+
+      const supportsFileSystemAccess =
+        typeof window.showOpenFilePicker === "function" &&
+        typeof window.showSaveFilePicker === "function";
+
+      if (!supportsFileSystemAccess) {
+        createJsonBtn.style.display = "none";
+        openJsonBtn.style.display = "none";
+      }
+
+      currencySelect.value = currency;
+
+      // IndexedDB helper to remember the linked JSON file handle across reloads
+      function openHandleDB() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) return reject(new Error("No IndexedDB"));
+          const req = indexedDB.open("expenses_tracker_db", 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains("handles")) {
+              req.result.createObjectStore("handles");
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveHandleToDB(handle) {
+        try {
+          const db = await openHandleDB();
+          const tx = db.transaction("handles", "readwrite");
+          tx.objectStore("handles").put(handle, "jsonFile");
+        } catch {
+          // Ignore IndexedDB errors
+        }
+      }
+
+      async function loadHandleFromDB() {
+        try {
+          const db = await openHandleDB();
+          return await new Promise((resolve) => {
+            const tx = db.transaction("handles", "readonly");
+            const req = tx.objectStore("handles").get("jsonFile");
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        } catch {
+          return null;
+        }
+      }
+
+      function updateJsonStatus(mode, message) {
+        jsonStatusDot.classList.remove("connected", "pending");
+        reconnectJsonBtn.style.display = "none";
+        if (mode === "connected") {
+          jsonStatusDot.classList.add("connected");
+        } else if (mode === "pending") {
+          jsonStatusDot.classList.add("pending");
+          reconnectJsonBtn.style.display = "inline-flex";
+        }
+        jsonStatusText.textContent = message;
+      }
+
+      function normalizeExpenses(items) {
+        return items.map((exp, idx) => ({
+          id:
+            exp.id ||
+            Date.now().toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
+          amount: Number(exp.amount) || 0,
+          item: String(exp.item || ""),
+          date: exp.date ? String(exp.date) : ""
+        }));
+      }
+
+      function parseImportedPayload(data) {
+        if (Array.isArray(data)) {
+          return { items: normalizeExpenses(data), loadedCurrency: null };
+        }
+        if (data && Array.isArray(data.expenses)) {
+          return {
+            items: normalizeExpenses(data.expenses),
+            loadedCurrency: data.currency || null
+          };
+        }
+        throw new Error("صيغة ملف JSON غير صالحة");
+      }
+
+      async function readFromHandle(handle) {
+        const file = await handle.getFile();
+        const text = await file.text();
+        if (!text.trim()) return;
+        const parsed = JSON.parse(text);
+        const { items, loadedCurrency } = parseImportedPayload(parsed);
+        expenses = items;
+        if (loadedCurrency) {
+          currency = loadedCurrency;
+          currencySelect.value = currency;
+          localStorage.setItem(CURRENCY_KEY, currency);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+        render();
+      }
+
+      async function writeToHandle(handle) {
+        const payload = {
+          currency,
+          updatedAt: new Date().toISOString(),
+          expenses
+        };
+        const writable = await handle.createWritable();
+        await writable.write(JSON.stringify(payload, null, 2));
+        await writable.close();
+        const timeStr = new Date().toLocaleTimeString("ar-EG");
+        updateJsonStatus(
+          "connected",
+          `متصل بالملف: ${handle.name} — تم الحفظ تلقائياً (${timeStr})`
+        );
+      }
+
+      function loadExpenses() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      async function saveExpenses() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+
+        if (serverSyncEnabled) {
+          try {
+            const res = await fetch("/api/expenses", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                currency,
+                updatedAt: new Date().toISOString(),
+                expenses
+              })
+            });
+            if (!res.ok) throw new Error("Server error");
+            const timeStr = new Date().toLocaleTimeString("ar-EG");
+            updateJsonStatus(
+              "connected",
+              `متصل تلقائياً بملف expenses.json — تم الحفظ (${timeStr})`
+            );
+          } catch (err) {
+            console.error("Failed to sync with expenses.json:", err);
+            updateJsonStatus(
+              "pending",
+              "تعذر الحفظ في expenses.json — تأكد إن السيرفر شغال"
+            );
+          }
+          return;
+        }
+
+        if (fileHandle) {
+          try {
+            await writeToHandle(fileHandle);
+          } catch (err) {
+            console.error("Failed to write JSON file:", err);
+            updateJsonStatus(
+              "pending",
+              `تعذر الكتابة في ${fileHandle.name} — اضغط لإعادة الربط`
+            );
+            pendingHandle = fileHandle;
+            fileHandle = null;
+          }
+        }
+      }
+
+      function formatMoney(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString("ar-EG", {
+          minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+          maximumFractionDigits: 2
+        }) + " " + currency;
+      }
+
+      function formatDate(dateStr) {
+        if (!dateStr) return null;
+        const parts = dateStr.split("-");
+        if (parts.length !== 3) return dateStr;
+        const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return date.toLocaleDateString("ar-EG", {
+          year: "numeric",
+          month: "short",
+          day: "numeric"
+        });
+      }
+
+      function getFilteredExpenses() {
+        const query = searchInput.value.trim().toLowerCase();
+        if (!query) return expenses;
+        return expenses.filter((exp) => {
+          const itemMatch = exp.item.toLowerCase().includes(query);
+          const dateMatch = (exp.date || "").includes(query) ||
+            (formatDate(exp.date) || "").toLowerCase().includes(query);
+          return itemMatch || dateMatch;
+        });
+      }
+
+      function render() {
+        const filtered = getFilteredExpenses();
+
+        // Update summary based on filtered list
+        const total = filtered.reduce((sum, exp) => sum + Number(exp.amount), 0);
+        const max = filtered.length
+          ? Math.max(...filtered.map((exp) => Number(exp.amount)))
+          : 0;
+
+        totalAmountEl.textContent = formatMoney(total);
+        totalCountEl.textContent = filtered.length.toLocaleString("ar-EG");
+        maxAmountEl.textContent = formatMoney(max);
+
+        tableBody.innerHTML = "";
+
+        if (filtered.length === 0) {
+          emptyState.style.display = "block";
+          return;
+        }
+
+        emptyState.style.display = "none";
+
+        filtered.forEach((exp, index) => {
+          const tr = document.createElement("tr");
+
+          const tdIndex = document.createElement("td");
+          tdIndex.textContent = (index + 1).toLocaleString("ar-EG");
+
+          const tdItem = document.createElement("td");
+          tdItem.textContent = exp.item;
+
+          const tdAmount = document.createElement("td");
+          tdAmount.className = "amount-cell";
+          tdAmount.textContent = formatMoney(exp.amount);
+
+          const tdDate = document.createElement("td");
+          if (exp.date) {
+            tdDate.textContent = formatDate(exp.date);
+          } else {
+            const span = document.createElement("span");
+            span.className = "date-empty";
+            span.textContent = "غير محدد";
+            tdDate.appendChild(span);
+          }
+
+          const tdActions = document.createElement("td");
+          tdActions.className = "actions-cell no-print";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn-outline btn-sm";
+          editBtn.textContent = "تعديل";
+          editBtn.addEventListener("click", () => startEdit(exp.id));
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn btn-danger-outline btn-sm";
+          deleteBtn.textContent = "حذف";
+          deleteBtn.addEventListener("click", () => deleteExpense(exp.id));
+
+          tdActions.appendChild(editBtn);
+          tdActions.appendChild(deleteBtn);
+
+          tr.appendChild(tdIndex);
+          tr.appendChild(tdItem);
+          tr.appendChild(tdAmount);
+          tr.appendChild(tdDate);
+          tr.appendChild(tdActions);
+
+          tableBody.appendChild(tr);
+        });
+      }
+
+      function startEdit(id) {
+        const exp = expenses.find((e) => e.id === id);
+        if (!exp) return;
+
+        editingId = id;
+        amountInput.value = exp.amount;
+        itemInput.value = exp.item;
+        dateInput.value = exp.date || "";
+        formTitle.textContent = "تعديل المصروف";
+        submitBtn.textContent = "حفظ التعديل";
+        amountInput.focus();
+      }
+
+      function resetForm() {
+        editingId = null;
+        expenseForm.reset();
+        formTitle.textContent = "إضافة مصروف جديد";
+        submitBtn.textContent = "إضافة";
+      }
+
+      async function deleteExpense(id) {
+        expenses = expenses.filter((e) => e.id !== id);
+        if (editingId === id) resetForm();
+        render();
+
+        if (supabaseSyncEnabled) {
+          try {
+            await supabaseRequest(
+              "expenses?id=eq." + encodeURIComponent(id),
+              { method: "DELETE" }
+            );
+            const timeStr = new Date().toLocaleTimeString("ar-EG");
+            updateJsonStatus("connected", `متصل بـ Supabase — تم الحذف (${timeStr})`);
+          } catch (err) {
+            console.error(err);
+            alert("تعذر حذف المصروف من Supabase.");
+          }
+        }
+        saveExpenses();
+      }
+
+      expenseForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const amount = parseFloat(amountInput.value);
+        const item = itemInput.value.trim();
+        const date = dateInput.value.trim(); // Optional
+
+        if (isNaN(amount) || amount <= 0 || !item) return;
+
+        if (editingId) {
+          const targetId = editingId;
+          expenses = expenses.map((exp) =>
+            exp.id === targetId ? { ...exp, amount, item, date } : exp
+          );
+          resetForm();
+          render();
+
+          if (supabaseSyncEnabled) {
+            try {
+              await supabaseRequest(
+                "expenses?id=eq." + encodeURIComponent(targetId),
+                {
+                  method: "PATCH",
+                  body: JSON.stringify({ amount, item, date, currency })
+                }
+              );
+              const timeStr = new Date().toLocaleTimeString("ar-EG");
+              updateJsonStatus("connected", `متصل بـ Supabase — تم التعديل (${timeStr})`);
+            } catch (err) {
+              console.error(err);
+              alert("تعذر تعديل المصروف في Supabase.");
+            }
+          }
+        } else {
+          const newExpense = {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            amount,
+            item,
+            date
+          };
+          expenses.unshift(newExpense);
+          resetForm();
+          render();
+
+          if (supabaseSyncEnabled) {
+            try {
+              await supabaseRequest("expenses", {
+                method: "POST",
+                body: JSON.stringify({ ...newExpense, currency })
+              });
+              const timeStr = new Date().toLocaleTimeString("ar-EG");
+              updateJsonStatus("connected", `متصل بـ Supabase — تم الحفظ (${timeStr})`);
+            } catch (err) {
+              console.error(err);
+              alert("تعذر حفظ المصروف في Supabase.");
+            }
+          }
+        }
+
+        saveExpenses();
+      });
+
+      searchInput.addEventListener("input", render);
+
+      currencySelect.addEventListener("change", () => {
+        currency = currencySelect.value;
+        localStorage.setItem(CURRENCY_KEY, currency);
+        saveExpenses();
+        render();
+      });
+
+      createJsonBtn.addEventListener("click", async () => {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: "expenses.json",
+            types: [
+              {
+                description: "JSON File",
+                accept: { "application/json": [".json"] }
+              }
+            ]
+          });
+          fileHandle = handle;
+          pendingHandle = null;
+          await saveHandleToDB(handle);
+          await writeToHandle(handle);
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          alert(
+            "تعذر إنشاء ملف JSON مباشرة. لو فاتح الصفحة كـ file://، شغّلها على localhost أو استخدم زر «تصدير JSON»."
+          );
+        }
+      });
+
+      openJsonBtn.addEventListener("click", async () => {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [
+              {
+                description: "JSON File",
+                accept: { "application/json": [".json"] }
+              }
+            ]
+          });
+          const perm = await handle.requestPermission({ mode: "readwrite" });
+          if (perm !== "granted") {
+            alert("يرجى السماح بالكتابة على الملف لتحديثه تلقائياً.");
+            return;
+          }
+          fileHandle = handle;
+          pendingHandle = null;
+          await saveHandleToDB(handle);
+          await readFromHandle(handle);
+          updateJsonStatus(
+            "connected",
+            `متصل بالملف: ${handle.name} — يتم التحديث تلقائياً`
+          );
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          alert(
+            "تعذر فتح ملف JSON مباشرة. لو فاتح الصفحة كـ file://، شغّلها على localhost أو استخدم زر «استيراد JSON»."
+          );
+        }
+      });
+
+      reconnectJsonBtn.addEventListener("click", async () => {
+        if (!pendingHandle) return;
+        try {
+          const perm = await pendingHandle.requestPermission({ mode: "readwrite" });
+          if (perm === "granted") {
+            fileHandle = pendingHandle;
+            pendingHandle = null;
+            await readFromHandle(fileHandle);
+            updateJsonStatus(
+              "connected",
+              `متصل بالملف: ${fileHandle.name} — يتم التحديث تلقائياً`
+            );
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      });
+
+      exportJsonBtn.addEventListener("click", () => {
+        const payload = {
+          currency,
+          updatedAt: new Date().toISOString(),
+          expenses
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json;charset=utf-8"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "expenses.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      importJsonInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const { items, loadedCurrency } = parseImportedPayload(parsed);
+          expenses = items;
+          if (loadedCurrency) {
+            currency = loadedCurrency;
+            currencySelect.value = currency;
+            localStorage.setItem(CURRENCY_KEY, currency);
+          }
+          if (supabaseSyncEnabled && expenses.length > 0) {
+            const rows = expenses.map((exp) => ({ ...exp, currency }));
+            await supabaseRequest("expenses", {
+              method: "POST",
+              headers: { Prefer: "resolution=merge-duplicates" },
+              body: JSON.stringify(rows)
+            });
+          }
+          await saveExpenses();
+          resetForm();
+          render();
+        } catch {
+          alert("ملف JSON غير صالح أو تالف.");
+        } finally {
+          importJsonInput.value = "";
+        }
+      });
+
+      async function initSavedHandle() {
+        if (!supportsFileSystemAccess) return;
+        const saved = await loadHandleFromDB();
+        if (!saved) return;
+        try {
+          const perm = await saved.queryPermission({ mode: "readwrite" });
+          if (perm === "granted") {
+            fileHandle = saved;
+            await readFromHandle(fileHandle);
+            updateJsonStatus(
+              "connected",
+              `متصل بالملف: ${fileHandle.name} — يتم التحديث تلقائياً`
+            );
+          } else {
+            pendingHandle = saved;
+            updateJsonStatus(
+              "pending",
+              `آخر ملف: ${saved.name} (اضغط لإعادة الربط)`
+            );
+          }
+        } catch {
+          // Ignore if handle is no longer valid
+        }
+      }
+
+      clearAllBtn.addEventListener("click", async () => {
+        if (expenses.length === 0) return;
+        if (confirm("هل أنت متأكد من مسح جميع المصاريف المسجلة؟")) {
+          expenses = [];
+          if (supabaseSyncEnabled) {
+            try {
+              await supabaseRequest("expenses?id=neq.__none__", {
+                method: "DELETE"
+              });
+              const timeStr = new Date().toLocaleTimeString("ar-EG");
+              updateJsonStatus("connected", `متصل بـ Supabase — تم المسح (${timeStr})`);
+            } catch (err) {
+              console.error(err);
+              alert("تعذر مسح البيانات من Supabase.");
+            }
+          }
+          saveExpenses();
+          resetForm();
+          render();
+        }
+      });
+
+      supabaseConfigBtn.addEventListener("click", () => {
+        sbUrlInput.value = (supabaseConfig && supabaseConfig.url) || "";
+        sbKeyInput.value = (supabaseConfig && supabaseConfig.key) || "";
+        supabaseModal.classList.add("open");
+      });
+
+      sbCloseBtn.addEventListener("click", () => {
+        supabaseModal.classList.remove("open");
+      });
+
+      supabaseModal.addEventListener("click", (e) => {
+        if (e.target === supabaseModal) supabaseModal.classList.remove("open");
+      });
+
+      supabaseForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = sbUrlInput.value.trim().replace(/\/+$/, "");
+        const key = sbKeyInput.value.trim();
+        if (!url || !key) return;
+        supabaseConfig = { url, key };
+        localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(supabaseConfig));
+        const ok = await initSupabaseSync();
+        if (ok) {
+          supabaseModal.classList.remove("open");
+        } else {
+          alert("تعذر الاتصال بـ Supabase. تأكد من الرابط والمفتاح وإن جدول expenses موجود.");
+        }
+      });
+
+      sbDisconnectBtn.addEventListener("click", () => {
+        localStorage.removeItem(SUPABASE_CFG_KEY);
+        supabaseConfig = null;
+        supabaseSyncEnabled = false;
+        supabaseModal.classList.remove("open");
+        if (supportsFileSystemAccess) {
+          createJsonBtn.style.display = "inline-flex";
+          openJsonBtn.style.display = "inline-flex";
+        }
+        updateJsonStatus("none", "غير متصل بملف JSON (الحفظ مؤقت في المتصفح)");
+      });
+
+      downloadPdfBtn.addEventListener("click", () => {
+        const now = new Date();
+        printDateEl.textContent =
+          "تاريخ التقرير: " +
+          now.toLocaleDateString("ar-EG", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+          });
+        window.print();
+      });
+
+      async function initServerSync() {
+        if (location.protocol !== "http:" && location.protocol !== "https:") {
+          return false;
+        }
+        try {
+          const res = await fetch("/api/expenses", { cache: "no-store" });
+          if (!res.ok) return false;
+          const data = await res.json();
+          const { items, loadedCurrency } = parseImportedPayload(data);
+          serverSyncEnabled = true;
+          expenses = items;
+          if (loadedCurrency) {
+            currency = loadedCurrency;
+            currencySelect.value = currency;
+            localStorage.setItem(CURRENCY_KEY, currency);
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+          createJsonBtn.style.display = "none";
+          openJsonBtn.style.display = "none";
+          reconnectJsonBtn.style.display = "none";
+          updateJsonStatus(
+            "connected",
+            "متصل تلقائياً بملف expenses.json في نفس المجلد — كل تعديل بيتحفظ فوراً"
+          );
+          render();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      render();
+      initSupabaseSync().then((sbConnected) => {
+        if (sbConnected) return;
+        initServerSync().then((connected) => {
+          if (!connected) {
+            initSavedHandle();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>
