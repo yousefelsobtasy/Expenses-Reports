@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سجل المصاريف</title>
+  <title>سجل المصاريف والدخل</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -161,6 +161,91 @@
 
     .stat-value.accent {
       color: var(--primary);
+    }
+
+    .stat-value.income-accent {
+      color: var(--success);
+    }
+
+    /* Section Tabs & Net Balance */
+    .section-tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .section-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface-alt);
+    }
+
+    .tab-btn.active[data-section="expenses"] {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tab-btn.active[data-section="incomes"] {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .net-balance-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 0.92rem;
+      box-shadow: var(--shadow);
+    }
+
+    .net-balance-label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .net-balance-value {
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .net-balance-value.positive {
+      color: var(--success);
+    }
+
+    .net-balance-value.negative {
+      color: var(--danger);
     }
 
     /* Card */
@@ -488,15 +573,15 @@
   <div class="container">
     <!-- Print Header (visible only in PDF/Print) -->
     <div class="print-header">
-      <h2>تقرير المصاريف</h2>
+      <h2 id="printTitle">تقرير المصاريف</h2>
       <div class="print-meta" id="printDate"></div>
     </div>
 
     <!-- App Header -->
     <header class="header no-print">
       <div class="header-title">
-        <h1>سجل المصاريف</h1>
-        <p>سجّل مصاريفك اليومية بسهولة ونزّل تقرير PDF في أي وقت</p>
+        <h1>سجل المصاريف والدخل</h1>
+        <p>سجّل مصاريفك ودخلك اليومي بسهولة ونزّل تقرير PDF في أي وقت</p>
       </div>
       <div class="header-actions">
         <select id="currencySelect" class="form-control currency-select" aria-label="اختر العملة">
@@ -543,10 +628,28 @@
       </div>
     </section>
 
+    <!-- Section Switcher (Expenses vs Income) -->
+    <section class="section-tabs-bar no-print" aria-label="أقسام الموقع">
+      <div class="section-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-section="expenses" role="tab" aria-selected="true">
+          تسجيل المصاريف
+        </button>
+        <button type="button" class="tab-btn" data-section="incomes" role="tab" aria-selected="false">
+          تسجيل الدخل
+        </button>
+      </div>
+      <!-- 
+      متظهرش الكود ده لغايت ما أقول لك اظهره
+      <div class="net-balance-pill" title="إجمالي الدخل ناقص إجمالي المصاريف">
+        <span class="net-balance-label">صافي الرصيد:</span>
+        <span class="net-balance-value" id="netBalanceValue">0 ج.م</span>
+      </div> -->
+    </section>
+
     <!-- Summary Cards -->
-    <section class="stats-grid" aria-label="ملخص المصاريف">
+    <section class="stats-grid" aria-label="ملخص القسم">
       <div class="stat-card">
-        <div class="stat-label">إجمالي المصاريف</div>
+        <div class="stat-label" id="totalLabel">إجمالي المصاريف</div>
         <div class="stat-value accent" id="totalAmount">0 ج.م</div>
       </div>
       <div class="stat-card">
@@ -554,23 +657,23 @@
         <div class="stat-value" id="totalCount">0</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">أعلى مصروف</div>
+        <div class="stat-label" id="maxLabel">أعلى مصروف</div>
         <div class="stat-value" id="maxAmount">0 ج.م</div>
       </div>
     </section>
 
-    <!-- Add / Edit Expense Form -->
+    <!-- Add / Edit Form -->
     <section class="card form-card no-print">
       <h2 class="card-title" id="formTitle">إضافة مصروف جديد</h2>
       <form id="expenseForm" class="expense-form">
         <div class="form-group">
-          <label for="amountInput">الثمن / المبلغ</label>
+          <label for="amountInput" id="amountLabel">الثمن / المبلغ</label>
           <input type="number" id="amountInput" class="form-control" placeholder="مثال: 150" step="0.01" min="0.01"
             required />
         </div>
 
         <div class="form-group">
-          <label for="itemInput">الحاجة اللي اتصرفت فيها الفلوس</label>
+          <label for="itemInput" id="itemLabel">الحاجة اللي اتصرفت فيها الفلوس</label>
           <input type="text" id="itemInput" class="form-control" placeholder="مثال: مواصلات، غداء، فاتورة كهرباء..."
             required />
         </div>
@@ -580,7 +683,8 @@
             <label for="dateInput">
               اليوم <span class="optional-tag">(اختياري)</span>
             </label>
-            <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 500; color: var(--text-muted); cursor: pointer;">
+            <label
+              style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 500; color: var(--text-muted); cursor: pointer;">
               <input type="checkbox" id="noDateCheckbox" style="accent-color: var(--primary); cursor: pointer;" />
               بدون تاريخ
             </label>
@@ -596,10 +700,10 @@
       </form>
     </section>
 
-    <!-- Expenses Table -->
+    <!-- Records Table -->
     <section class="card">
       <div class="table-toolbar no-print">
-        <h2 class="card-title" style="margin-bottom: 0;">سجل العمليات</h2>
+        <h2 class="card-title" id="tableTitle" style="margin-bottom: 0;">سجل العمليات</h2>
         <input type="text" id="searchInput" class="form-control search-box"
           placeholder="ابحث باسم الحاجة أو التاريخ..." />
       </div>
@@ -609,8 +713,8 @@
           <thead>
             <tr>
               <th>#</th>
-              <th>الحاجة اللي اتصرفت فيها الفلوس</th>
-              <th>الثمن</th>
+              <th id="tableItemHeader">الحاجة اللي اتصرفت فيها الفلوس</th>
+              <th id="tableAmountHeader">الثمن</th>
               <th>اليوم</th>
               <th class="actions-col no-print">إجراءات</th>
             </tr>
@@ -618,8 +722,8 @@
           <tbody id="expensesTableBody"></tbody>
         </table>
         <div id="emptyState" class="empty-state" style="display: none;">
-          <strong>لا توجد مصاريف مسجلة بعد</strong>
-          <p>ابدأ بإضافة أول مصروف من الخانات بالأعلى.</p>
+          <strong id="emptyTitle">لا توجد مصاريف مسجلة بعد</strong>
+          <p id="emptyDesc">ابدأ بإضافة أول مصروف من الخانات بالأعلى.</p>
         </div>
       </div>
     </section>
@@ -657,8 +761,51 @@
   <script>
     (function () {
       const STORAGE_KEY = "expenses_tracker_data_v1";
+      const INCOMES_STORAGE_KEY = "expenses_tracker_incomes_v1";
+      const ACTIVE_SECTION_KEY = "expenses_tracker_active_section_v1";
       const CURRENCY_KEY = "expenses_tracker_currency_v1";
       const SUPABASE_CFG_KEY = "expenses_tracker_supabase_cfg_v1";
+
+      const SECTION_CONFIG = {
+        expenses: {
+          storageKey: STORAGE_KEY,
+          printTitle: "تقرير المصاريف",
+          totalLabel: "إجمالي المصاريف",
+          maxLabel: "أعلى مصروف",
+          formAddTitle: "إضافة مصروف جديد",
+          formEditTitle: "تعديل المصروف",
+          amountLabel: "الثمن / المبلغ",
+          itemLabel: "الحاجة اللي اتصرفت فيها الفلوس",
+          itemPlaceholder: "مثال: مواصلات، غداء، فاتورة كهرباء...",
+          tableTitle: "سجل المصاريف",
+          searchPlaceholder: "ابحث باسم الحاجة أو التاريخ...",
+          tableItemHeader: "الحاجة اللي اتصرفت فيها الفلوس",
+          tableAmountHeader: "الثمن",
+          emptyTitle: "لا توجد مصاريف مسجلة بعد",
+          emptyDesc: "ابدأ بإضافة أول مصروف من الخانات بالأعلى.",
+          clearConfirm: "هل أنت متأكد من مسح جميع المصاريف المسجلة؟",
+          supabaseTable: "expenses"
+        },
+        incomes: {
+          storageKey: INCOMES_STORAGE_KEY,
+          printTitle: "تقرير الدخل",
+          totalLabel: "إجمالي الدخل",
+          maxLabel: "أعلى دخل",
+          formAddTitle: "إضافة دخل جديد",
+          formEditTitle: "تعديل الدخل",
+          amountLabel: "المبلغ",
+          itemLabel: "مصدر الدخل",
+          itemPlaceholder: "مثال: مرتب، مكافأة، شغل حر، مصروف...",
+          tableTitle: "سجل الدخل",
+          searchPlaceholder: "ابحث بمصدر الدخل أو التاريخ...",
+          tableItemHeader: "مصدر الدخل",
+          tableAmountHeader: "المبلغ",
+          emptyTitle: "لا يوجد دخل مسجل بعد",
+          emptyDesc: "ابدأ بإضافة أول دخل من الخانات بالأعلى.",
+          clearConfirm: "هل أنت متأكد من مسح جميع سجلات الدخل المسجلة؟",
+          supabaseTable: "incomes"
+        }
+      };
 
       // لو هترفع الملف على GitHub Pages، تقدر تحط بيانات Supabase هنا مباشرةً
       // عشان أي متصفح أو جهاز يفتح الرابط يتصل أوتوماتيكياً من غير ما تدخلها تاني:
@@ -681,6 +828,18 @@
       const totalAmountEl = document.getElementById("totalAmount");
       const totalCountEl = document.getElementById("totalCount");
       const maxAmountEl = document.getElementById("maxAmount");
+      const totalLabelEl = document.getElementById("totalLabel");
+      const maxLabelEl = document.getElementById("maxLabel");
+      const amountLabelEl = document.getElementById("amountLabel");
+      const itemLabelEl = document.getElementById("itemLabel");
+      const tableTitleEl = document.getElementById("tableTitle");
+      const tableItemHeaderEl = document.getElementById("tableItemHeader");
+      const tableAmountHeaderEl = document.getElementById("tableAmountHeader");
+      const emptyTitleEl = document.getElementById("emptyTitle");
+      const emptyDescEl = document.getElementById("emptyDesc");
+      const printTitleEl = document.getElementById("printTitle");
+      const netBalanceValueEl = document.getElementById("netBalanceValue");
+      const tabButtons = document.querySelectorAll(".tab-btn");
       const printDateEl = document.getElementById("printDate");
       const jsonStatusDot = document.getElementById("jsonStatusDot");
       const jsonStatusText = document.getElementById("jsonStatusText");
@@ -697,14 +856,37 @@
       const exportJsonBtn = document.getElementById("exportJsonBtn");
       const importJsonInput = document.getElementById("importJsonInput");
 
-      let expenses = loadExpenses();
+      let dataBySection = {
+        expenses: loadList(STORAGE_KEY),
+        incomes: loadList(INCOMES_STORAGE_KEY)
+      };
+      let activeSection =
+        localStorage.getItem(ACTIVE_SECTION_KEY) === "incomes" ? "incomes" : "expenses";
       let currency = localStorage.getItem(CURRENCY_KEY) || "ج.م";
       let editingId = null;
       let fileHandle = null;
       let pendingHandle = null;
       let serverSyncEnabled = false;
       let supabaseSyncEnabled = false;
+      let supabaseIncomesEnabled = false;
       let supabaseConfig = loadSupabaseConfig();
+
+      function getActiveList() {
+        return dataBySection[activeSection];
+      }
+
+      function setActiveList(list) {
+        dataBySection[activeSection] = list;
+      }
+
+      function getActiveConfig() {
+        return SECTION_CONFIG[activeSection];
+      }
+
+      function isSupabaseActiveForSection(section = activeSection) {
+        if (!supabaseSyncEnabled) return false;
+        return section === "expenses" ? true : supabaseIncomesEnabled;
+      }
 
       function normalizeSupabaseUrl(url) {
         return url.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "");
@@ -763,26 +945,41 @@
             "expenses?select=id,amount,item,date,currency,created_at&order=created_at.desc"
           );
           supabaseSyncEnabled = true;
-          expenses = normalizeExpenses(rows || []);
+          dataBySection.expenses = normalizeItems(rows || []);
           if (rows && rows.length && rows[0].currency) {
             currency = rows[0].currency;
             currencySelect.value = currency;
             localStorage.setItem(CURRENCY_KEY, currency);
           }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(dataBySection.expenses));
+
+          try {
+            const incomeRows = await supabaseRequest(
+              "incomes?select=id,amount,item,date,currency,created_at&order=created_at.desc"
+            );
+            supabaseIncomesEnabled = true;
+            dataBySection.incomes = normalizeItems(incomeRows || []);
+            localStorage.setItem(INCOMES_STORAGE_KEY, JSON.stringify(dataBySection.incomes));
+          } catch {
+            supabaseIncomesEnabled = false;
+          }
+
           createJsonBtn.style.display = "none";
           openJsonBtn.style.display = "none";
           reconnectJsonBtn.style.display = "none";
           updateJsonStatus(
             "connected",
-            "متصل أونلاين بقاعدة بيانات Supabase — البيانات متزامنة عبر كل المتصفحات"
+            supabaseIncomesEnabled
+              ? "متصل أونلاين بقاعدة بيانات Supabase — المصاريف والدخل متزامنان"
+              : "متصل بـ Supabase للمصاريف فقط — أنشئ جدول incomes لمزامنة الدخل أونلاين"
           );
           resetForm();
-      render();
+          render();
           return true;
         } catch (err) {
           console.error("Supabase connection failed:", err);
           supabaseSyncEnabled = false;
+          supabaseIncomesEnabled = false;
           updateJsonStatus(
             "pending",
             "تعذر الاتصال بـ Supabase — راجع الإعدادات أو جدول expenses"
@@ -853,24 +1050,29 @@
         jsonStatusText.textContent = message;
       }
 
-      function normalizeExpenses(items) {
-        return items.map((exp, idx) => ({
+      function normalizeItems(items) {
+        return items.map((entry, idx) => ({
           id:
-            exp.id ||
+            entry.id ||
             Date.now().toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
-          amount: Number(exp.amount) || 0,
-          item: String(exp.item || ""),
-          date: exp.date ? String(exp.date) : ""
+          amount: Number(entry.amount) || 0,
+          item: String(entry.item || ""),
+          date: entry.date ? String(entry.date) : ""
         }));
       }
 
       function parseImportedPayload(data) {
         if (Array.isArray(data)) {
-          return { items: normalizeExpenses(data), loadedCurrency: null };
-        }
-        if (data && Array.isArray(data.expenses)) {
           return {
-            items: normalizeExpenses(data.expenses),
+            expenses: normalizeItems(data),
+            incomes: [],
+            loadedCurrency: null
+          };
+        }
+        if (data && (Array.isArray(data.expenses) || Array.isArray(data.incomes))) {
+          return {
+            expenses: Array.isArray(data.expenses) ? normalizeItems(data.expenses) : [],
+            incomes: Array.isArray(data.incomes) ? normalizeItems(data.incomes) : [],
             loadedCurrency: data.currency || null
           };
         }
@@ -882,23 +1084,27 @@
         const text = await file.text();
         if (!text.trim()) return;
         const parsed = JSON.parse(text);
-        const { items, loadedCurrency } = parseImportedPayload(parsed);
-        expenses = items;
+        const { expenses: loadedExpenses, incomes: loadedIncomes, loadedCurrency } =
+          parseImportedPayload(parsed);
+        dataBySection.expenses = loadedExpenses;
+        dataBySection.incomes = loadedIncomes;
         if (loadedCurrency) {
           currency = loadedCurrency;
           currencySelect.value = currency;
           localStorage.setItem(CURRENCY_KEY, currency);
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataBySection.expenses));
+        localStorage.setItem(INCOMES_STORAGE_KEY, JSON.stringify(dataBySection.incomes));
         resetForm();
-      render();
+        render();
       }
 
       async function writeToHandle(handle) {
         const payload = {
           currency,
           updatedAt: new Date().toISOString(),
-          expenses
+          expenses: dataBySection.expenses,
+          incomes: dataBySection.incomes
         };
         const writable = await handle.createWritable();
         await writable.write(JSON.stringify(payload, null, 2));
@@ -910,17 +1116,18 @@
         );
       }
 
-      function loadExpenses() {
+      function loadList(storageKey) {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(storageKey);
           return raw ? JSON.parse(raw) : [];
         } catch {
           return [];
         }
       }
 
-      async function saveExpenses() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+      async function saveAllData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataBySection.expenses));
+        localStorage.setItem(INCOMES_STORAGE_KEY, JSON.stringify(dataBySection.incomes));
 
         if (serverSyncEnabled) {
           try {
@@ -930,7 +1137,8 @@
               body: JSON.stringify({
                 currency,
                 updatedAt: new Date().toISOString(),
-                expenses
+                expenses: dataBySection.expenses,
+                incomes: dataBySection.incomes
               })
             });
             if (!res.ok) throw new Error("Server error");
@@ -984,24 +1192,69 @@
         });
       }
 
-      function getFilteredExpenses() {
+      function getFilteredItems() {
+        const list = getActiveList();
         const query = searchInput.value.trim().toLowerCase();
-        if (!query) return expenses;
-        return expenses.filter((exp) => {
-          const itemMatch = exp.item.toLowerCase().includes(query);
-          const dateMatch = (exp.date || "").includes(query) ||
-            (formatDate(exp.date) || "").toLowerCase().includes(query);
+        if (!query) return list;
+        return list.filter((entry) => {
+          const itemMatch = entry.item.toLowerCase().includes(query);
+          const dateMatch = (entry.date || "").includes(query) ||
+            (formatDate(entry.date) || "").toLowerCase().includes(query);
           return itemMatch || dateMatch;
         });
       }
 
+      function applySectionUI() {
+        const cfg = getActiveConfig();
+        tabButtons.forEach((btn) => {
+          const isActive = btn.dataset.section === activeSection;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-selected", String(isActive));
+        });
+
+        printTitleEl.textContent = cfg.printTitle;
+        totalLabelEl.textContent = cfg.totalLabel;
+        maxLabelEl.textContent = cfg.maxLabel;
+        amountLabelEl.textContent = cfg.amountLabel;
+        itemLabelEl.textContent = cfg.itemLabel;
+        itemInput.placeholder = cfg.itemPlaceholder;
+        tableTitleEl.textContent = cfg.tableTitle;
+        searchInput.placeholder = cfg.searchPlaceholder;
+        tableItemHeaderEl.textContent = cfg.tableItemHeader;
+        tableAmountHeaderEl.textContent = cfg.tableAmountHeader;
+        emptyTitleEl.textContent = cfg.emptyTitle;
+        emptyDescEl.textContent = cfg.emptyDesc;
+
+        totalAmountEl.classList.toggle("accent", activeSection === "expenses");
+        totalAmountEl.classList.toggle("income-accent", activeSection === "incomes");
+      }
+
+      function updateNetBalance() {
+        const totalIncomes = dataBySection.incomes.reduce(
+          (sum, entry) => sum + Number(entry.amount),
+          0
+        );
+        const totalExpenses = dataBySection.expenses.reduce(
+          (sum, entry) => sum + Number(entry.amount),
+          0
+        );
+        const net = totalIncomes - totalExpenses;
+        netBalanceValueEl.textContent = formatMoney(net);
+        netBalanceValueEl.classList.remove("positive", "negative");
+        if (net > 0) netBalanceValueEl.classList.add("positive");
+        else if (net < 0) netBalanceValueEl.classList.add("negative");
+      }
+
       function render() {
-        const filtered = getFilteredExpenses();
+        applySectionUI();
+        updateNetBalance();
+
+        const filtered = getFilteredItems();
 
         // Update summary based on filtered list
-        const total = filtered.reduce((sum, exp) => sum + Number(exp.amount), 0);
+        const total = filtered.reduce((sum, entry) => sum + Number(entry.amount), 0);
         const max = filtered.length
-          ? Math.max(...filtered.map((exp) => Number(exp.amount)))
+          ? Math.max(...filtered.map((entry) => Number(entry.amount)))
           : 0;
 
         totalAmountEl.textContent = formatMoney(total);
@@ -1017,22 +1270,22 @@
 
         emptyState.style.display = "none";
 
-        filtered.forEach((exp, index) => {
+        filtered.forEach((entry, index) => {
           const tr = document.createElement("tr");
 
           const tdIndex = document.createElement("td");
           tdIndex.textContent = (index + 1).toLocaleString("ar-EG");
 
           const tdItem = document.createElement("td");
-          tdItem.textContent = exp.item;
+          tdItem.textContent = entry.item;
 
           const tdAmount = document.createElement("td");
           tdAmount.className = "amount-cell";
-          tdAmount.textContent = formatMoney(exp.amount);
+          tdAmount.textContent = formatMoney(entry.amount);
 
           const tdDate = document.createElement("td");
-          if (exp.date) {
-            tdDate.textContent = formatDate(exp.date);
+          if (entry.date) {
+            tdDate.textContent = formatDate(entry.date);
           } else {
             const span = document.createElement("span");
             span.className = "date-empty";
@@ -1047,13 +1300,13 @@
           editBtn.type = "button";
           editBtn.className = "btn btn-outline btn-sm";
           editBtn.textContent = "تعديل";
-          editBtn.addEventListener("click", () => startEdit(exp.id));
+          editBtn.addEventListener("click", () => startEdit(entry.id));
 
           const deleteBtn = document.createElement("button");
           deleteBtn.type = "button";
           deleteBtn.className = "btn btn-danger-outline btn-sm";
           deleteBtn.textContent = "حذف";
-          deleteBtn.addEventListener("click", () => deleteExpense(exp.id));
+          deleteBtn.addEventListener("click", () => deleteItem(entry.id));
 
           tdActions.appendChild(editBtn);
           tdActions.appendChild(deleteBtn);
@@ -1089,22 +1342,22 @@
       });
 
       function startEdit(id) {
-        const exp = expenses.find((e) => e.id === id);
-        if (!exp) return;
+        const entry = getActiveList().find((e) => e.id === id);
+        if (!entry) return;
 
         editingId = id;
-        amountInput.value = exp.amount;
-        itemInput.value = exp.item;
-        if (exp.date) {
+        amountInput.value = entry.amount;
+        itemInput.value = entry.item;
+        if (entry.date) {
           noDateCheckbox.checked = false;
           dateInput.disabled = false;
-          dateInput.value = exp.date;
+          dateInput.value = entry.date;
         } else {
           noDateCheckbox.checked = true;
           dateInput.disabled = true;
           dateInput.value = "";
         }
-        formTitle.textContent = "تعديل المصروف";
+        formTitle.textContent = getActiveConfig().formEditTitle;
         submitBtn.textContent = "حفظ التعديل";
         amountInput.focus();
       }
@@ -1115,38 +1368,51 @@
         noDateCheckbox.checked = false;
         dateInput.disabled = false;
         dateInput.value = getTodayDateStr();
-        formTitle.textContent = "إضافة مصروف جديد";
+        formTitle.textContent = getActiveConfig().formAddTitle;
         submitBtn.textContent = "إضافة";
       }
 
-      async function deleteExpense(id) {
-        const target = expenses.find((e) => e.id === id);
+      async function deleteItem(id) {
+        const list = getActiveList();
+        const target = list.find((e) => e.id === id);
         if (!target) return;
         const confirmed = confirm(
           `هل أنت متأكد من حذف «${target.item}» (${formatMoney(target.amount)})؟`
         );
         if (!confirmed) return;
 
-        expenses = expenses.filter((e) => e.id !== id);
-        if (editingId === id) resetForm();
+        setActiveList(list.filter((e) => e.id !== id));
         resetForm();
-      render();
+        render();
 
-        if (supabaseSyncEnabled) {
+        const cfg = getActiveConfig();
+        if (isSupabaseActiveForSection()) {
           try {
             await supabaseRequest(
-              "expenses?id=eq." + encodeURIComponent(id),
+              `${cfg.supabaseTable}?id=eq.` + encodeURIComponent(id),
               { method: "DELETE" }
             );
             const timeStr = new Date().toLocaleTimeString("ar-EG");
             updateJsonStatus("connected", `متصل بـ Supabase — تم الحذف (${timeStr})`);
           } catch (err) {
             console.error(err);
-            alert("تعذر حذف المصروف من Supabase.");
+            alert("تعذر الحذف من Supabase.");
           }
         }
-        saveExpenses();
+        saveAllData();
       }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextSection = btn.dataset.section;
+          if (!nextSection || nextSection === activeSection) return;
+          activeSection = nextSection;
+          localStorage.setItem(ACTIVE_SECTION_KEY, activeSection);
+          searchInput.value = "";
+          resetForm();
+          render();
+        });
+      });
 
       expenseForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1157,19 +1423,23 @@
 
         if (isNaN(amount) || amount <= 0 || !item) return;
 
+        const cfg = getActiveConfig();
+        const list = getActiveList();
+
         if (editingId) {
           const targetId = editingId;
-          expenses = expenses.map((exp) =>
-            exp.id === targetId ? { ...exp, amount, item, date } : exp
+          setActiveList(
+            list.map((entry) =>
+              entry.id === targetId ? { ...entry, amount, item, date } : entry
+            )
           );
           resetForm();
-          resetForm();
-      render();
+          render();
 
-          if (supabaseSyncEnabled) {
+          if (isSupabaseActiveForSection()) {
             try {
               await supabaseRequest(
-                "expenses?id=eq." + encodeURIComponent(targetId),
+                `${cfg.supabaseTable}?id=eq.` + encodeURIComponent(targetId),
                 {
                   method: "PATCH",
                   body: JSON.stringify({ amount, item, date, currency })
@@ -1179,37 +1449,36 @@
               updateJsonStatus("connected", `متصل بـ Supabase — تم التعديل (${timeStr})`);
             } catch (err) {
               console.error(err);
-              alert("تعذر تعديل المصروف في Supabase.");
+              alert("تعذر التعديل في Supabase.");
             }
           }
         } else {
-          const newExpense = {
+          const newEntry = {
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             amount,
             item,
             date
           };
-          expenses.unshift(newExpense);
+          list.unshift(newEntry);
           resetForm();
-          resetForm();
-      render();
+          render();
 
-          if (supabaseSyncEnabled) {
+          if (isSupabaseActiveForSection()) {
             try {
-              await supabaseRequest("expenses", {
+              await supabaseRequest(cfg.supabaseTable, {
                 method: "POST",
-                body: JSON.stringify({ ...newExpense, currency })
+                body: JSON.stringify({ ...newEntry, currency })
               });
               const timeStr = new Date().toLocaleTimeString("ar-EG");
               updateJsonStatus("connected", `متصل بـ Supabase — تم الحفظ (${timeStr})`);
             } catch (err) {
               console.error(err);
-              alert("تعذر حفظ المصروف في Supabase.");
+              alert("تعذر الحفظ في Supabase.");
             }
           }
         }
 
-        saveExpenses();
+        saveAllData();
       });
 
       searchInput.addEventListener("input", render);
@@ -1217,9 +1486,9 @@
       currencySelect.addEventListener("change", () => {
         currency = currencySelect.value;
         localStorage.setItem(CURRENCY_KEY, currency);
-        saveExpenses();
+        saveAllData();
         resetForm();
-      render();
+        render();
       });
 
       createJsonBtn.addEventListener("click", async () => {
@@ -1298,7 +1567,8 @@
         const payload = {
           currency,
           updatedAt: new Date().toISOString(),
-          expenses
+          expenses: dataBySection.expenses,
+          incomes: dataBySection.incomes
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], {
           type: "application/json;charset=utf-8"
@@ -1314,31 +1584,55 @@
       importJsonInput.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
+        let imported;
         try {
-          const text = await file.text();
+          const text = (await file.text()).replace(/^\uFEFF/, "").trim();
           const parsed = JSON.parse(text);
-          const { items, loadedCurrency } = parseImportedPayload(parsed);
-          expenses = items;
+          imported = parseImportedPayload(parsed);
+        } catch (err) {
+          console.error("JSON import parse error:", err);
+          alert("ملف JSON غير صالح أو تالف: " + (err && err.message ? err.message : ""));
+          importJsonInput.value = "";
+          return;
+        }
+
+        try {
+          const { expenses: loadedExpenses, incomes: loadedIncomes, loadedCurrency } = imported;
+          dataBySection.expenses = loadedExpenses;
+          dataBySection.incomes = loadedIncomes;
           if (loadedCurrency) {
             currency = loadedCurrency;
             currencySelect.value = currency;
             localStorage.setItem(CURRENCY_KEY, currency);
           }
-          if (supabaseSyncEnabled && expenses.length > 0) {
-            const rows = expenses.map((exp) => ({ ...exp, currency }));
+
+          if (supabaseSyncEnabled && dataBySection.expenses.length > 0) {
+            const rows = dataBySection.expenses.map((exp) => ({ ...exp, currency }));
             await supabaseRequest("expenses", {
               method: "POST",
               headers: { Prefer: "resolution=merge-duplicates" },
               body: JSON.stringify(rows)
             });
           }
-          await saveExpenses();
-          resetForm();
-          resetForm();
-      render();
-        } catch {
-          alert("ملف JSON غير صالح أو تالف.");
+          if (supabaseIncomesEnabled && dataBySection.incomes.length > 0) {
+            const incomeRows = dataBySection.incomes.map((inc) => ({ ...inc, currency }));
+            await supabaseRequest("incomes", {
+              method: "POST",
+              headers: { Prefer: "resolution=merge-duplicates" },
+              body: JSON.stringify(incomeRows)
+            });
+          }
+          updateJsonStatus(
+            "connected",
+            `تم استيراد ${loadedExpenses.length} مصروف و${loadedIncomes.length} دخل بنجاح`
+          );
+        } catch (err) {
+          console.error("Supabase import sync error:", err);
+          alert("تم استيراد الملف محلياً، لكن تعذر رفعه إلى Supabase: " + (err && err.message ? err.message : ""));
         } finally {
+          await saveAllData();
+          resetForm();
+          render();
           importJsonInput.value = "";
         }
       });
@@ -1369,12 +1663,14 @@
       }
 
       clearAllBtn.addEventListener("click", async () => {
-        if (expenses.length === 0) return;
-        if (confirm("هل أنت متأكد من مسح جميع المصاريف المسجلة؟")) {
-          expenses = [];
-          if (supabaseSyncEnabled) {
+        const list = getActiveList();
+        if (list.length === 0) return;
+        const cfg = getActiveConfig();
+        if (confirm(cfg.clearConfirm)) {
+          setActiveList([]);
+          if (isSupabaseActiveForSection()) {
             try {
-              await supabaseRequest("expenses?id=neq.__none__", {
+              await supabaseRequest(`${cfg.supabaseTable}?id=neq.__none__`, {
                 method: "DELETE"
               });
               const timeStr = new Date().toLocaleTimeString("ar-EG");
@@ -1384,10 +1680,9 @@
               alert("تعذر مسح البيانات من Supabase.");
             }
           }
-          saveExpenses();
+          saveAllData();
           resetForm();
-          resetForm();
-      render();
+          render();
         }
       });
 
@@ -1434,6 +1729,7 @@
 
       downloadPdfBtn.addEventListener("click", () => {
         const now = new Date();
+        printTitleEl.textContent = getActiveConfig().printTitle;
         printDateEl.textContent =
           "تاريخ التقرير: " +
           now.toLocaleDateString("ar-EG", {
@@ -1452,15 +1748,18 @@
           const res = await fetch("/api/expenses", { cache: "no-store" });
           if (!res.ok) return false;
           const data = await res.json();
-          const { items, loadedCurrency } = parseImportedPayload(data);
+          const { expenses: loadedExpenses, incomes: loadedIncomes, loadedCurrency } =
+            parseImportedPayload(data);
           serverSyncEnabled = true;
-          expenses = items;
+          dataBySection.expenses = loadedExpenses;
+          dataBySection.incomes = loadedIncomes;
           if (loadedCurrency) {
             currency = loadedCurrency;
             currencySelect.value = currency;
             localStorage.setItem(CURRENCY_KEY, currency);
           }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(dataBySection.expenses));
+          localStorage.setItem(INCOMES_STORAGE_KEY, JSON.stringify(dataBySection.incomes));
           createJsonBtn.style.display = "none";
           openJsonBtn.style.display = "none";
           reconnectJsonBtn.style.display = "none";
@@ -1469,7 +1768,7 @@
             "متصل تلقائياً بملف expenses.json في نفس المجلد — كل تعديل بيتحفظ فوراً"
           );
           resetForm();
-      render();
+          render();
           return true;
         } catch {
           return false;
