@@ -1051,6 +1051,7 @@
       }
 
       function normalizeItems(items) {
+        if (!Array.isArray(items)) return [];
         return items.map((entry, idx) => ({
           id:
             entry.id ||
@@ -1064,8 +1065,8 @@
       function parseImportedPayload(data) {
         if (Array.isArray(data)) {
           return {
-            expenses: normalizeItems(data),
-            incomes: [],
+            expenses: activeSection === "expenses" ? normalizeItems(data) : [],
+            incomes: activeSection === "incomes" ? normalizeItems(data) : [],
             loadedCurrency: null
           };
         }
@@ -1077,6 +1078,13 @@
           };
         }
         throw new Error("صيغة ملف JSON غير صالحة");
+      }
+
+      function mergeItemsById(existing, incoming) {
+        const map = new Map();
+        existing.forEach((item) => map.set(item.id, item));
+        incoming.forEach((item) => map.set(item.id, item));
+        return Array.from(map.values());
       }
 
       async function readFromHandle(handle) {
@@ -1119,7 +1127,8 @@
       function loadList(storageKey) {
         try {
           const raw = localStorage.getItem(storageKey);
-          return raw ? JSON.parse(raw) : [];
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
         } catch {
           return [];
         }
@@ -1230,6 +1239,7 @@
       }
 
       function updateNetBalance() {
+        if (!netBalanceValueEl) return;
         const totalIncomes = dataBySection.incomes.reduce(
           (sum, entry) => sum + Number(entry.amount),
           0
@@ -1598,34 +1608,44 @@
 
         try {
           const { expenses: loadedExpenses, incomes: loadedIncomes, loadedCurrency } = imported;
-          dataBySection.expenses = loadedExpenses;
-          dataBySection.incomes = loadedIncomes;
+          const targetCurrency = loadedCurrency || currency;
           if (loadedCurrency) {
             currency = loadedCurrency;
             currencySelect.value = currency;
             localStorage.setItem(CURRENCY_KEY, currency);
           }
 
-          if (supabaseSyncEnabled && dataBySection.expenses.length > 0) {
-            const rows = dataBySection.expenses.map((exp) => ({ ...exp, currency }));
-            await supabaseRequest("expenses", {
-              method: "POST",
-              headers: { Prefer: "resolution=merge-duplicates" },
-              body: JSON.stringify(rows)
-            });
+          dataBySection.expenses = mergeItemsById(dataBySection.expenses, loadedExpenses);
+          dataBySection.incomes = mergeItemsById(dataBySection.incomes, loadedIncomes);
+
+          if (supabaseConfig) {
+            if (loadedExpenses.length > 0) {
+              const rows = loadedExpenses.map((exp) => ({ ...exp, currency: targetCurrency }));
+              await supabaseRequest("expenses", {
+                method: "POST",
+                headers: { Prefer: "resolution=merge-duplicates" },
+                body: JSON.stringify(rows)
+              });
+            }
+            if (loadedIncomes.length > 0) {
+              const incomeRows = loadedIncomes.map((inc) => ({ ...inc, currency: targetCurrency }));
+              await supabaseRequest("incomes", {
+                method: "POST",
+                headers: { Prefer: "resolution=merge-duplicates" },
+                body: JSON.stringify(incomeRows)
+              });
+            }
+            await initSupabaseSync();
+            updateJsonStatus(
+              "connected",
+              `تمت إضافة ${loadedExpenses.length} مصروف و${loadedIncomes.length} دخل إلى Supabase بنجاح`
+            );
+          } else {
+            updateJsonStatus(
+              "connected",
+              `تم استيراد ${loadedExpenses.length} مصروف و${loadedIncomes.length} دخل بنجاح`
+            );
           }
-          if (supabaseIncomesEnabled && dataBySection.incomes.length > 0) {
-            const incomeRows = dataBySection.incomes.map((inc) => ({ ...inc, currency }));
-            await supabaseRequest("incomes", {
-              method: "POST",
-              headers: { Prefer: "resolution=merge-duplicates" },
-              body: JSON.stringify(incomeRows)
-            });
-          }
-          updateJsonStatus(
-            "connected",
-            `تم استيراد ${loadedExpenses.length} مصروف و${loadedIncomes.length} دخل بنجاح`
-          );
         } catch (err) {
           console.error("Supabase import sync error:", err);
           alert("تم استيراد الملف محلياً، لكن تعذر رفعه إلى Supabase: " + (err && err.message ? err.message : ""));
